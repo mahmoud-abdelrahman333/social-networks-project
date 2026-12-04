@@ -62,6 +62,10 @@ social-networks-project/
 │   └── processed/
 │       ├── adjacency_list.json
 │       ├── adjacency_matrix.csv
+│       ├── centrality_by_department.csv
+│       ├── centrality_ranks.csv
+│       ├── centrality_scores.csv
+│       ├── centrality_spearman.csv
 │       ├── components.csv
 │       ├── connectivity_summary.csv
 │       ├── cytoscape_edges.csv
@@ -69,25 +73,35 @@ social-networks-project/
 │       ├── degree_table.csv
 │       ├── edges.csv
 │       ├── email_network.png
+│       ├── most_influential_nodes.csv
 │       ├── node_network_features.csv
-│       └── nodes.csv
+│       ├── nodes.csv
+│       └── top10_*.csv  (degree, betweenness, closeness, pagerank, side_by_side)
 │
 ├── figures/
-│   └── degree_connectivity/
-│       ├── 01_degree_distribution.png
-│       ├── 02_top_hubs.png
-│       ├── 03_in_vs_out_degree.png
-│       ├── 04_component_sizes.png
-│       └── 05_network_components.png
+│   ├── degree_connectivity/
+│   │   ├── 01_degree_distribution.png
+│   │   ├── 02_top_hubs.png
+│   │   ├── 03_in_vs_out_degree.png
+│   │   ├── 04_component_sizes.png
+│   │   └── 05_network_components.png
+│   └── centrality/
+│       ├── 01_top10_by_measure.png
+│       ├── 02_distributions.png
+│       ├── 03_correlation_heatmap.png
+│       ├── 04_network_by_centrality.png
+│       └── 05_department_betweenness.png
 │
 ├── notebooks/
 │   ├── data_preprocessing.ipynb
 │   ├── sna_analysis.ipynb
-│   └── 03_degree_connectivity.ipynb
+│   ├── 03_degree_connectivity.ipynb
+│   └── 04_centrality.ipynb
 │
 ├── src/
 │   ├── __init__.py
-│   └── degree_connectivity.py
+│   ├── degree_connectivity.py
+│   └── centrality.py
 │
 ├── project/
 │   └── Project Introduction to Social Networks.pdf
@@ -114,6 +128,10 @@ social-networks-project/
 | [`components.csv`](data/processed/components.csv) | Per-node WCC/SCC membership and sizes (Person 3) |
 | [`connectivity_summary.csv`](data/processed/connectivity_summary.csv) | Giant-component sizes and path metrics (Person 3) |
 | [`node_network_features.csv`](data/processed/node_network_features.csv) | ML-ready network features for all 1,005 nodes (Person 3) |
+| [`centrality_scores.csv`](data/processed/centrality_scores.csv) | Degree, betweenness, closeness and PageRank scores for all 1,005 nodes (Person 4) |
+| [`centrality_ranks.csv`](data/processed/centrality_ranks.csv) | Rank of every node under each measure plus mean rank (Person 4) |
+| [`most_influential_nodes.csv`](data/processed/most_influential_nodes.csv) | Nodes in the top 10 of at least one measure (Person 4) |
+| `top10_*.csv`, `centrality_spearman.csv`, `centrality_by_department.csv` | Top-10 tables per measure, rank correlations, and department averages (Person 4) |
 
 ---
 
@@ -391,6 +409,81 @@ The graph-only helper is `compute_degree_features(G)`. For link prediction, call
 
 ---
 
+## Person 4 – Centrality Measures (NetworkX)
+
+This section is the reproducible **NetworkX centrality analysis**. It computes the four required measures on the same directed graph as Part 3 (1,005 nodes, 24,929 edges; the 19 isolated nodes score 0) and compares them with Person 2's Cytoscape results. The executed notebook is [`notebooks/04_centrality.ipynb`](notebooks/04_centrality.ipynb) and the helper module is [`src/centrality.py`](src/centrality.py).
+
+### What each measure tells us
+
+| Measure | Definition | Reading in an email network |
+|---|---|---|
+| **Degree centrality** | `degree / (N-1)` (in, out and total) | Number of direct contacts. High in-degree = many people write to you; high out-degree = you write to many. |
+| **Betweenness centrality** | Fraction of shortest directed paths between other pairs that pass through the node | Brokers: people who connect otherwise distant parts of the organisation. |
+| **Closeness centrality** (outgoing) | Inverse average shortest-path distance from the node to all nodes it can reach, with the Wasserman-Faust correction | How fast a message sent by this person can spread. Receive-only people score 0. |
+| **PageRank** (damping 0.85) | Stationary probability of a random walker following email links | Receiving email from other well-connected people counts more than receiving it from peripheral ones. |
+
+Implementation notes: betweenness is exact (about 3 s, so no sampling was needed). Closeness is computed on the reversed graph, because NetworkX's default measures *incoming* distance. Incoming closeness is kept as `closeness_in` in [`centrality_scores.csv`](data/processed/centrality_scores.csv).
+
+### Top 10 per measure (node, department)
+
+| Rank | Degree | Betweenness | Closeness (out) | PageRank |
+|---:|---|---|---|---|
+| 1 | 160 (36) | 160 (36) | 160 (36) | 160 (36) |
+| 2 | 121 (36) | 86 (36) | 82 (36) | 62 (36) |
+| 3 | 107 (36) | 5 (25) | 121 (36) | 86 (36) |
+| 4 | 62 (36) | 121 (36) | 107 (36) | 107 (36) |
+| 5 | 86 (36) | 62 (36) | 86 (36) | 121 (36) |
+| 6 | 82 (36) | 107 (36) | 62 (36) | 5 (25) |
+| 7 | 434 (34) | 64 (25) | 249 (14) | 129 (4) |
+| 8 | 183 (4) | 82 (36) | 434 (34) | 183 (4) |
+| 9 | 5 (25) | 377 (7) | 183 (4) | 64 (25) |
+| 10 | 129 (4) | 129 (4) | 5 (25) | 434 (34) |
+
+![Top 10 nodes by centrality measure](figures/centrality/01_top10_by_measure.png)
+
+*Figure 1: Top 10 nodes under each of the four measures (label = node, department).*
+
+### Most influential nodes
+
+Node **160** (department 36) is ranked **#1 on all four measures**. It has 544 total connections (211 in, 333 out), a betweenness of 0.072 (about twice the runner-up), and the highest PageRank and closeness.
+
+Nodes **121, 86, 62 and 107** (all department 36) and **5** (department 25) are in the top 10 of all four measures. Nodes 82, 183, 434 and 129 are in the top 10 of three.
+
+Two nodes stand out for a single measure: **82** is #2 in closeness but only #16 in PageRank (it sends a lot but is not often written to by other hubs), and **377** (department 7) is #9 in betweenness but #56 in closeness, which suggests a bridge between groups rather than a hub.
+
+**Department 36** has only 22 of the 986 active nodes, but supplies 6 of the top 10 nodes in degree, betweenness and closeness, and 5 of the top 10 in PageRank. Its mean betweenness (0.0115) is the highest of any department with at least 5 members, followed by department 25 (0.0098).
+
+![Mean betweenness by department](figures/centrality/05_department_betweenness.png)
+
+*Figure 2: Departments with at least 5 nodes, ranked by mean betweenness.*
+
+### How the measures relate
+
+- Spearman rank correlations between the four measures are all high (0.85 to 0.97). Degree and PageRank agree most (0.97). Closeness and PageRank agree least (0.85).
+- The measures agree on the core but differ further down the ranking. Betweenness is the most distinct, because brokerage depends on position, not on how many emails someone sends.
+- All four distributions are heavily right-skewed: most nodes score near zero and a handful of hubs score very high. This matches the heavy-tailed degree distribution found in Part 3.
+
+| <img src="figures/centrality/03_correlation_heatmap.png" alt="Spearman correlation heatmap" width="100%"> | <img src="figures/centrality/02_distributions.png" alt="Centrality distributions" width="100%"> |
+|:--:|:--:|
+| *Figure 3: Spearman rank correlation between the measures.* | *Figure 4: Distributions of the four measures (log y-axis).* |
+
+![Network coloured by centrality](figures/centrality/04_network_by_centrality.png)
+
+*Figure 5: The 986 active nodes sized and coloured by percentile rank of each measure; the top 5 nodes are circled.*
+
+### Conclusion
+
+The network has a clear **core-periphery structure**. A small core of about 10 to 15 people, mostly in department 36, dominates every centrality measure. Importance is concentrated in that core, whichever way it is measured.
+
+The measures are not interchangeable. Degree finds the busiest people. Betweenness finds the connectors between departments (nodes 5, 64 and 377). Closeness finds the best broadcasters (node 82). PageRank finds the people most written to by other important people. Using all four gives a more complete picture than any single one.
+
+### Cytoscape reconciliation
+
+- Closeness without the Wasserman-Faust correction gives node 160 = 0.5807 and the one-edge nodes 846 and 995 = 1.0, which matches Person 2's Cytoscape results.
+- NetworkX betweenness for node 160 is 0.0721; Cytoscape reports 0.0749 because it normalises by the 986 active nodes instead of all 1,005 (`0.0721 × 1005×1004 / (986×985) = 0.0749`). The department averages differ for the same reason (department 36: 0.0115 here, 0.0120 in Cytoscape).
+
+---
+
 ## Current Progress
 
 ### Completed — shared / Person 2 (Cytoscape)
@@ -417,9 +510,18 @@ The graph-only helper is `compute_degree_features(G)`. For link prediction, call
 - [x] ML feature export (`node_network_features.csv`) with degree, component, and directed clustering features.
 - [x] Reusable `src/degree_connectivity.py` helper with a link-prediction leakage warning.
 
+### Completed — Person 4 (NetworkX centrality)
+
+- [x] Degree centrality (in, out and total) for all 1,005 nodes.
+- [x] Betweenness centrality (exact, directed).
+- [x] Closeness centrality (outgoing, with incoming kept for comparison).
+- [x] PageRank (damping 0.85).
+- [x] Top-10 tables per measure, a side-by-side comparison, and a mean-rank table of the most influential nodes.
+- [x] Five figures under `figures/centrality/` and a Cytoscape reconciliation.
+- [x] Reusable `src/centrality.py` helper.
+
 ### Remaining Work
 
-- [ ] PageRank calculation (NetworkX).
 - [ ] Community detection and modularity analysis (e.g., Louvain / Leiden vs. the 42 ground-truth departments).
 - [ ] Part B Machine Learning task selection and implementation (before vs. after adding SNA features, keeping the 19 isolated nodes consistent in node-level tasks and avoiding modifying `data/raw/`).
 - [ ] Results analysis and final PDF report (`Project Report + Email-Eu-core`).
@@ -428,6 +530,6 @@ The graph-only helper is `compute_degree_features(G)`. For link prediction, call
 
 ## Technologies
 
-- Python (Pandas, NumPy, NetworkX, Matplotlib, Scikit-learn)
+- Python (Pandas, NumPy, NetworkX, Matplotlib, Seaborn, Scikit-learn)
 - Jupyter Notebook
 - Cytoscape Web (Analyzer & Visualization)
