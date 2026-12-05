@@ -1,0 +1,292 @@
+# Person 3 — Degree & Connectivity Analysis (NetworkX)
+
+## Objective
+
+This analysis provides a reproducible NetworkX characterisation of the Email-Eu-core network and covers the required Person 3 tasks:
+
+1. Degree of each node.
+2. Average degree.
+3. Degree distribution.
+4. Special graph properties.
+5. Connected components.
+6. Network connectivity.
+7. Visualisation and explanation.
+
+**Primary scope:** all **1,005 labelled nodes** and **24,929 directed edges**, including the 19 isolated nodes.
+**Cytoscape reconciliation scope:** the **986 active nodes** with at least one edge.
+
+The analysis is implemented in [`notebooks/03_degree_connectivity.ipynb`](notebooks/03_degree_connectivity.ipynb) with reusable helpers in [`src/degree_connectivity.py`](src/degree_connectivity.py).
+
+---
+
+## Inputs and outputs
+
+| Input | Description |
+|---|---|
+| `data/processed/edges.csv` | Cleaned directed edge list (24,929 edges). |
+| `data/processed/nodes.csv` | 1,005 labelled nodes and department IDs. |
+| `data/processed/adjacency_matrix.csv` | 1,005 × 1,005 binary adjacency matrix used for validation. |
+
+| Output | Description |
+|---|---|
+| `data/processed/degree_table.csv` | Per-node in-, out-, and total degree. |
+| `data/processed/degree_distribution.csv` | Counts and probabilities for in-, out-, and total degree. |
+| `data/processed/components.csv` | Per-node WCC/SCC membership and sizes. |
+| `data/processed/connectivity_summary.csv` | Giant-component sizes and path metrics for the full and active scopes. |
+| `data/processed/node_network_features.csv` | ML-ready network features for all 1,005 nodes, including department. |
+| `figures/degree_connectivity/*.png` | Five report-ready figures at 300 dpi. |
+
+---
+
+## Definitions used
+
+| Term | Definition in this analysis |
+|---|---|
+| `in_degree` | Number of directed edges received by a node. |
+| `out_degree` | Number of directed edges sent by a node. |
+| `total_degree` | `in_degree + out_degree` (NetworkX `G.degree`). |
+| WCC | Weakly connected component: connected when edge directions are ignored. |
+| SCC | Strongly connected component: every node can reach every other node following directions. |
+| `clustering_coefficient` | Directed local clustering from `nx.clustering`. |
+| Largest-SCC path length | Average directed shortest path inside the largest strongly connected component. |
+| Largest-WCC path length | Average shortest path inside the largest weak component, using the undirected projection. |
+
+---
+
+## 1. Degree of each node
+
+`degree_table()` loops over `G.in_degree(node)`, `G.out_degree(node)`, and `G.degree(node)` for every node. The result has 1,005 rows and is exported to `data/processed/degree_table.csv`.
+
+### Degree summary — all 1,005 nodes
+
+| Metric | In-degree | Out-degree | Total degree |
+|---|---:|---:|---:|
+| Count | 1,005 | 1,005 | 1,005 |
+| Minimum | 0 | 0 | 0 |
+| Maximum | 211 | 333 | 544 |
+| Mean | 24.805 | 24.805 | 49.610 |
+| Median | 17 | 14 | 31 |
+| Standard deviation | 27.784 | 33.140 | 59.779 |
+| Sum | 24,929 | 24,929 | 49,858 |
+
+The sums confirm the handshake identity: total in-degree = total out-degree = number of directed edges.
+
+### Top 10 nodes by total degree
+
+| Rank | Node | Department | Total degree | In-degree | Out-degree |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 160 | 36 | 544 | 211 | 333 |
+| 2 | 121 | 36 | 377 | 156 | 221 |
+| 3 | 107 | 36 | 371 | 168 | 203 |
+| 4 | 62 | 36 | 367 | 178 | 189 |
+| 5 | 86 | 36 | 354 | 153 | 201 |
+| 6 | 82 | 36 | 346 | 120 | 226 |
+| 7 | 434 | 34 | 306 | 150 | 156 |
+| 8 | 183 | 4 | 300 | 142 | 158 |
+| 9 | 5 | 25 | 278 | 123 | 155 |
+| 10 | 129 | 4 | 273 | 138 | 135 |
+
+Department 36 contains 22 nodes but supplies the top six hubs by total degree.
+
+**Figure:** `figures/degree_connectivity/02_top_hubs.png` — top 15 hubs, split into in-degree and out-degree.
+
+---
+
+## 2. Average degree
+
+For a directed graph with `N` nodes and `E` edges:
+
+- average in-degree = `E / N`
+- average out-degree = `E / N`
+- average total degree = `2E / N`
+
+| Scope | Nodes | Edges | Average in-degree | Average out-degree | Average total degree |
+|---|---:|---:|---:|---:|---:|
+| Full graph | 1,005 | 24,929 | 24.805 | 24.805 | 49.610 |
+| Active subgraph | 986 | 24,929 | 25.283 | 25.283 | 50.566 |
+
+The active subgraph has a higher average because the 19 isolated nodes are excluded from the denominator. Both values are correct; the denominator must always be stated.
+
+---
+
+## 3. Degree distribution
+
+`degree_distribution()` uses `np.bincount` to count nodes at each degree value `k`, then divides by `N` to obtain `P(K = k)`. All three definitions are exported to `data/processed/degree_distribution.csv`.
+
+| Degree type | Minimum | Maximum | Mean | Median | Standard deviation |
+|---|---:|---:|---:|---:|---:|
+| In-degree | 0 | 211 | 24.805 | 17 | 27.784 |
+| Out-degree | 0 | 333 | 24.805 | 14 | 33.140 |
+| Total degree | 0 | 544 | 49.610 | 31 | 59.779 |
+
+The distributions are strongly right-skewed: most nodes have low degree, while a small number of hubs account for a large share of all edges.
+
+**Figure:** `figures/degree_connectivity/01_degree_distribution.png` — linear histograms for in-, out-, and total degree.
+
+---
+
+## 4. Special graph properties
+
+`special_properties_table()` applies standard NetworkX checks. `Sparse` means density below 5%; `Regular` and `Complete` are checked from the degree set and edge count.
+
+| Property | Value | Interpretation |
+|---|---|---|
+| Directed | True | Edges have a sender and a receiver. |
+| Weighted | False | Unweighted: every edge has weight 1. |
+| Simple | True | No self-loops or parallel edges. |
+| Sparse | True | Density is 0.0247, far below 5%. |
+| Regular | False | Degrees range from 0 to 544. |
+| Complete (directed) | False | Only a small fraction of possible ties exist. |
+| Bipartite (undirected projection) | False | The undirected projection contains odd cycles. |
+| Tree (undirected projection) | False | The graph contains cycles. |
+| DAG | False | The graph contains directed cycles. |
+| Planar (undirected projection) | False | The undirected projection is non-planar. |
+| Density | 0.024706 | `E / (N(N-1))`. |
+| Reciprocity | 0.711220 | 71.12% of directed edges have their reverse edge present. |
+| Average local clustering (directed) | 0.365661 | Mean directed local clustering over all 1,005 nodes. |
+
+Reciprocity is high, which is typical of email replies. Clustering is much higher than density, indicating local triangles and departmental cliques.
+
+---
+
+## 5. Connected components
+
+`component_table()` uses `nx.weakly_connected_components(G)` and `nx.strongly_connected_components(G)` to assign a WCC and an SCC to every node. Component IDs are ordered from largest to smallest.
+
+| Scope | WCC count | Largest WCC | Largest WCC share | SCC count | Largest SCC | Largest SCC share | Isolated nodes |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Full graph (1,005 nodes) | 20 | 986 | 98.11% | 203 | 803 | 79.90% | 19 |
+| Active subgraph (986 nodes) | 1 | 986 | 100% | 184 | 803 | 81.44% | 0 |
+
+The full graph is weakly disconnected only because of the 19 isolates. It is **not** strongly connected: the giant SCC contains 803 nodes, while many other nodes form singleton SCCs.
+
+**Figure:** `figures/degree_connectivity/04_component_sizes.png` — WCC and SCC size distributions.
+
+---
+
+## 6. Network connectivity
+
+`connectivity_summary()` reports the giant-component sizes and two path measures:
+
+- **Largest SCC:** `nx.average_shortest_path_length` and `nx.diameter` on the directed subgraph. Every node can reach every other node, so directed paths are well defined.
+- **Largest WCC:** the same functions on the undirected projection of the largest weak component.
+
+| Metric | Full graph | Active subgraph |
+|---|---:|---:|
+| Nodes | 1,005 | 986 |
+| Edges | 24,929 | 24,929 |
+| WCC count | 20 | 1 |
+| Largest WCC | 986 (98.11%) | 986 (100%) |
+| SCC count | 203 | 184 |
+| Largest SCC | 803 (79.90%) | 803 (81.44%) |
+| Largest SCC: average path | 2.547 | 2.547 |
+| Largest SCC: diameter | 6 | 6 |
+| Largest WCC (undirected): average path | 2.587 | 2.587 |
+| Largest WCC (undirected): diameter | 7 | 7 |
+
+The active graph is weakly connected but not strongly connected. Path lengths inside the largest SCC are shorter than the undirected largest-WCC values because the SCC excludes peripheral nodes.
+
+**Figure:** `figures/degree_connectivity/05_network_components.png` — giant WCC plus the 19 isolated nodes on an outer ring.
+
+---
+
+## 7. Cytoscape reconciliation
+
+Person 2's Cytoscape Analyzer reports values for the **986 active nodes**. The table compares those reported values with NetworkX on both scopes. No `.cx2` parsing is required.
+
+| Metric | NetworkX full (1,005) | NetworkX active (986) | Cytoscape (986) | Definition / note |
+|---|---:|---:|---:|---|
+| Nodes | 1,005 | 986 | 986 | Cytoscape excludes the 19 isolates. |
+| Directed edges | 24,929 | 24,929 | 24,929 | Same cleaned edge list. |
+| Density | 0.024706 | 0.025668 | 0.026 | `E/(N(N-1))`; Cytoscape rounds. |
+| Average total degree | 49.610 | 50.566 | 50.57 | `2E/N`. |
+| Average neighbors (undirected) | 31.968 | 32.584 | 32.584 | `2E_u/N`; unique undirected edges. |
+| Weak components | 20 | 1 | 1 | The 19 isolates are separate WCCs in the full graph. |
+| Strong components | 203 | 184 | — | Cytoscape reports weak components only. |
+| Largest WCC | 986 (98.11%) | 986 (100%) | 986 | Giant component. |
+| Largest SCC | 803 (79.90%) | 803 (81.44%) | — | Not reported by Cytoscape. |
+| Largest SCC: average path / diameter | 2.547 / 6 | 2.547 / 6 | — | Directed paths inside the largest SCC. |
+| Largest WCC: average path / diameter | 2.587 / 7 | 2.587 / 7 | 2.653 / 7 | Cytoscape uses directed reachable pairs, so its path length is a different definition. |
+| Average local clustering (directed) | 0.3657 | 0.3727 | 0.352 | Cytoscape and NetworkX use slightly different directed clustering formulas. |
+| Reciprocity | 0.7112 | 0.7112 | 0.711 | 71.12% of directed edges have their reverse edge present. |
+
+The degree values agree exactly for all 986 active nodes. The apparent average-degree difference is only the denominator: 1,005 total nodes versus 986 active nodes.
+
+---
+
+## 8. ML feature export
+
+`data/processed/node_network_features.csv` contains **1,005 rows** and **9 columns**:
+
+| Column | Description |
+|---|---|
+| `node_id` | Original node label. |
+| `department` | Department ID from `nodes.csv`. |
+| `in_degree` | Emails received. |
+| `out_degree` | Emails sent. |
+| `total_degree` | `in_degree + out_degree`. |
+| `wcc_size` | Size of the node's weak component. |
+| `scc_size` | Size of the node's strong component. |
+| `is_isolated` | True for the 19 nodes with no edges. |
+| `clustering_coefficient` | Directed local clustering from `nx.clustering`. |
+
+The graph-only helper is:
+
+```python
+from src.degree_connectivity import compute_degree_features
+train_features = compute_degree_features(G_train)
+```
+
+**Leakage warning:** for link prediction, call `compute_degree_features(G_train)` on the training graph only, before adding the test edges. Computing features on the full graph would leak test-edge information into the model.
+
+---
+
+## 9. Figures
+
+| Figure | Description |
+|---|---|
+| `01_degree_distribution.png` | Linear in/out/total degree histograms. |
+| `02_top_hubs.png` | Top 15 nodes by total degree, split into in/out. |
+| `03_in_vs_out_degree.png` | In-degree vs out-degree scatter with top hubs labelled. |
+| `04_component_sizes.png` | WCC and SCC size distributions. |
+| `05_network_components.png` | Giant WCC plus the 19 isolated nodes on an outer ring (legend included). |
+
+---
+
+## 10. Key findings
+
+1. **Degree structure.** The network is sparse and right-skewed. A small number of hubs accounts for a disproportionate share of all email ties; Department 36 supplies the top six hubs.
+2. **Average degree.** For the full 1,005-node graph, average in-degree = average out-degree = 24.805 and average total degree = 49.610. The active 986-node subgraph has 25.283 and 50.566 because the 19 isolates are excluded.
+3. **Special properties.** The graph is directed, unweighted, simple, sparse, non-regular, non-bipartite, cyclic, and non-planar. Reciprocity is 0.711 and average directed clustering is 0.366.
+4. **Components.** The full graph has one giant weak component (986 nodes, 98.11%) plus 19 isolates. It is not strongly connected: the giant SCC has 803 nodes.
+5. **Connectivity.** The active graph is weakly connected but not strongly connected. The largest SCC averages 2.547 hops with diameter 6; the undirected largest WCC averages 2.587 with diameter 7.
+6. **Cytoscape reconciliation.** Cytoscape and NetworkX agree exactly on all 986 active-node degrees. Differences in average degree, path length, and clustering are explained by denominator and directed/undirected definitions.
+7. **ML features.** `node_network_features.csv` provides degree, component, and directed clustering features for all 1,005 nodes. Compute them on `G_train` for link prediction to avoid leakage.
+
+---
+
+## 11. Reproduction
+
+```bash
+# One-time environment setup
+curl -LsSf https://astral.sh/uv/install.sh | sh
+~/.local/bin/uv venv --python 3.12 .venv
+~/.local/bin/uv pip install --python .venv/bin/python -r requirements.txt
+
+# Run the notebook end-to-end
+.venv/bin/jupyter nbconvert --to notebook --execute --inplace \
+  notebooks/03_degree_connectivity.ipynb
+```
+
+The `.venv/` directory is ignored by Git.
+
+---
+
+## 12. Person 2 artifact notes
+
+Two Person 2 artefacts need attention and are **not modified by this analysis**:
+
+- `data/processed/email_network.png` is currently blank (all pixels white). The likely cause is `plt.savefig()` after `plt.show()` in `sna_analysis.ipynb`, combined with the community-detection cell overwriting the same filename.
+- `data/processed/cytoscape_edges.csv` is referenced in the main readme but is not present in the repository.
+
+Neither issue affects the NetworkX results in this notebook.
