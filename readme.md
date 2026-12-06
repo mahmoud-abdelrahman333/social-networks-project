@@ -533,3 +533,44 @@ The measures are not interchangeable. Degree finds the busiest people. Betweenne
 - Python (Pandas, NumPy, NetworkX, Matplotlib, Seaborn, Scikit-learn)
 - Jupyter Notebook
 - Cytoscape Web (Analyzer & Visualization)
+
+
+### Completed — Person 6 
+## SNA Results Integration & Validation
+
+`notebooks/sna_integration_v2.py` collects the SNA metrics, validates them, summarizes the network structure, and exports node features for the ML part.
+
+### How to run
+From a notebook cell (inside `notebooks/`):
+```python
+%run sna_integration_v2.py
+```
+Or from a terminal:
+```
+python sna_integration_v2.py data/processed/edges.csv --directed --nodes_csv data/processed/nodes.csv
+```
+Inside Jupyter the script finds `edges.csv` and `nodes.csv` automatically.
+Requires: `networkx`, `pandas`, `numpy`, `scipy`.
+
+### What it does
+1. **Metrics:** degree, betweenness, closeness, PageRank, clustering coefficient, Louvain community ID for every node.
+2. **Validation (12 checks):** handshake lemma, average degree, density, component sizes, adjacency-matrix symmetry and row sums, triangle count, degree centrality, PageRank sums to 1, centralities in [0, 1], communities partition all nodes, modularity range.
+3. **Structure analysis:** components, diameter, average path length, clustering, assortativity, hubs, communities.
+4. **ML handoff:** exports `node_features.csv`.
+
+### Outputs
+| File | Purpose |
+|---|---|
+| `node_features.csv` | One row per node: network features + `department`. Used by the ML part. |
+| `validation_report.txt` | Log of all checks (PASS/FAIL) and metrics. |
+| `sna_summary.md` | Summary of the SNA findings. |
+
+### Key findings
+- 1005 nodes, 24,929 directed edges, average degree 31.97, density 0.032.
+- 986 nodes (98.1%) in one connected component; 19 isolated nodes.
+- Diameter 7, average path length 2.59, average clustering 0.399 (small-world behavior).
+- Louvain: 27 communities, modularity 0.416.
+- Node 160 is the most central (highest degree, betweenness and PageRank).
+
+### Note for the ML part (avoid data leakage)
+`node_features.csv` is computed on the **full** graph. For link prediction, remove the test edges first and recompute all network features (including pair features: common neighbors, Jaccard, Adamic-Adar, preferential attachment) on the training graph only.
