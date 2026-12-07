@@ -616,13 +616,13 @@ The raw file is directed (24,929 rows). Collapsing it to *"a link exists if eith
 
 | Feature | Kind | Before | After | What it measures | Why it should predict a link |
 |---|---|:---:|:---:|---|---|
-| `same_department` | non-network (group) | ✅ | ✅ | do the two people belong to the same department | colleagues email each other more than strangers do |
-| `common_neighbours` | network, pair | — | ✅ | how many people both of them email | a shared contact means the same social circle |
-| `jaccard` | network, pair | — | ✅ | shared neighbours ÷ all neighbours | the same signal, size-normalised, so a hub does not look close to everyone |
-| `adamic_adar` | network, pair | — | ✅ | shared neighbours weighted by rarity | sharing a *rare* contact is stronger evidence than sharing a hub |
-| `preferential_attachment` | network, pair | — | ✅ | degree(u) × degree(v) | well-connected people accumulate links |
-| `degree_sum` | network, pair | — | ✅ | combined activity of the two | activity raises the chance of at least one email |
-| `degree_diff` | network, pair | — | ✅ | how unequal their activity is | peer-to-peer looks different from hub-to-periphery |
+| `same_department` | non-network (group) | True | True | do the two people belong to the same department | colleagues email each other more than strangers do |
+| `common_neighbours` | network, pair | — | True | how many people both of them email | a shared contact means the same social circle |
+| `jaccard` | network, pair | — | True | shared neighbours ÷ all neighbours | the same signal, size-normalised, so a hub does not look close to everyone |
+| `adamic_adar` | network, pair | — | True | shared neighbours weighted by rarity | sharing a *rare* contact is stronger evidence than sharing a hub |
+| `preferential_attachment` | network, pair | — | True | degree(u) × degree(v) | well-connected people accumulate links |
+| `degree_sum` | network, pair | — | True | combined activity of the two | activity raises the chance of at least one email |
+| `degree_diff` | network, pair | — | True | how unequal their activity is | peer-to-peer looks different from hub-to-periphery |
 
 **1 feature before SNA, 7 after** — B2's *"the same features plus network features"*, not a separate set. The table is exported to `data/processed/feature_comparison.csv`; the notebook is `notebooks/ML_problem.ipynb`.
 
