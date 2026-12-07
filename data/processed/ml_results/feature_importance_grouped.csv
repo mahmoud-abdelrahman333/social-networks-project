@@ -1,0 +1,4 @@
+feature_group,importance_mean,importance_sd
+shared neighbours (CN + Jaccard + AA),0.3607913070112903,0.008579267621400377
+same department,0.018219004518578906,0.0014215220037839674
+degree (PA + sum + diff),0.006444406065715003,0.0017076838305444333
