@@ -73,7 +73,18 @@ social-networks-project/
 │       ├── degree_table.csv
 │       ├── edges.csv
 │       ├── email_network.png
+│       ├── feature_comparison.csv
+│       ├── lp_split.csv
+│       ├── ml_results/
+│       │   ├── before_after.csv
+│       │   ├── feature_importance.csv
+│       │   ├── feature_importance_grouped.csv
+│       │   ├── model_comparison.csv
+│       │   ├── model_selection.csv
+│       │   ├── stability.csv
+│       │   └── test_predictions.csv
 │       ├── most_influential_nodes.csv
+│       ├── node_features.csv
 │       ├── node_network_features.csv
 │       ├── nodes.csv
 │       └── top10_*.csv  (degree, betweenness, closeness, pagerank, side_by_side)
@@ -85,23 +96,30 @@ social-networks-project/
 │   │   ├── 03_in_vs_out_degree.png
 │   │   ├── 04_component_sizes.png
 │   │   └── 05_network_components.png
-│   └── centrality/
-│       ├── 01_top10_by_measure.png
-│       ├── 02_distributions.png
-│       ├── 03_correlation_heatmap.png
-│       ├── 04_network_by_centrality.png
-│       └── 05_department_betweenness.png
+│   ├── centrality/
+│   │   ├── 01_top10_by_measure.png
+│   │   ├── 02_distributions.png
+│   │   ├── 03_correlation_heatmap.png
+│   │   ├── 04_network_by_centrality.png
+│   │   └── 05_department_betweenness.png
+│   └── ml/
+│       ├── 01_model_selection.png
+│       └── 02_before_vs_after.png
 │
 ├── notebooks/
 │   ├── data_preprocessing.ipynb
 │   ├── sna_analysis.ipynb
 │   ├── 03_degree_connectivity.ipynb
-│   └── 04_centrality.ipynb
+│   ├── 04_centrality.ipynb
+│   ├── SNA_Integration.ipynb
+│   ├── ML_problem.ipynb
+│   └── 05_ml_models.ipynb
 │
 ├── src/
 │   ├── __init__.py
 │   ├── degree_connectivity.py
-│   └── centrality.py
+│   ├── centrality.py
+│   └── link_prediction.py
 │
 ├── project/
 │   └── Project Introduction to Social Networks.pdf
@@ -523,7 +541,8 @@ The measures are not interchangeable. Degree finds the busiest people. Betweenne
 ### Remaining Work
 
 - [ ] Community detection and modularity analysis (e.g., Louvain / Leiden vs. the 42 ground-truth departments).
-- [ ] Part B Machine Learning task selection and implementation (before vs. after adding SNA features, keeping the 19 isolated nodes consistent in node-level tasks and avoiding modifying `data/raw/`).
+- [x] Part B Machine Learning task selection and implementation — link prediction, three models, frozen split (see [Person 8](#person-8--task-8-ml-models--training-link-prediction)).
+- [ ] Part B evaluation: ROC / PR curves, confusion matrix, feature-importance discussion (Person 9).
 - [ ] Results analysis and final PDF report (`Project Report + Email-Eu-core`).
 
 ---
@@ -575,29 +594,106 @@ Requires: `networkx`, `pandas`, `numpy`, `scipy`.
 ### Note for the ML part (avoid data leakage)
 `node_features.csv` is computed on the **full** graph. For link prediction, remove the test edges first and recompute all network features (including pair features: common neighbors, Jaccard, Adamic-Adar, preferential attachment) on the training graph only.
 
-### Person 7
- ### B2. Feature Engineering – Before vs. After SNA
+### Person 7 — B1 / B2: ML Problem & Feature Engineering
 
-The selected machine learning problem is Node Classification, where the objective is to predict the department of each employee in the Email-Eu-core network.
+> **Revised.** This section first defined a node-classification problem (predict one of 42 departments). After coordination with Person 8 the task is **link prediction**, which B1 lists first and whose pair features B2 names explicitly. The dataset checks and the central finding are unchanged; only the problem statement and the feature table changed.
 
-Before SNA:
+#### B1. The problem
 
-The original Email-Eu-core dataset does not provide independent non-network employee attributes such as age, salary, or job title. Therefore, a majority-class baseline is used as the no-feature reference, as permitted by the project instructions.
+| | |
+|---|---|
+| **Task** | link prediction |
+| **Input** | a pair of employees `(u, v)` |
+| **Output** | `1` if at least one email exists between them in either direction, `0` otherwise |
 
-After SNA:
+The raw file is directed (24,929 rows). Collapsing it to *"a link exists if either direction was used"* gives **16,064 undirected pairs** — the same graph the SNA section analyses, so Part A and Part B describe one network.
 
-The network features calculated in Part A are used as input features for classification. These include:
+**Why this task and not node classification.** The dataset has no node attributes — no age, salary or job title — so a node-level feature set is limited. Measured on the earlier formulation: only **26.8%** of a person's ten closest structural neighbours share their department, and eight different learners all scored **40–48%** accuracy. Link prediction asks about a *pair*, which is exactly what a network describes, and B2 supplies the four classic pair features for it.
 
-1. Degree
-2. In-Degree
-3. Out-Degree
-4. Betweenness Centrality
-5. Closeness Centrality
-6. PageRank
-7. Clustering Coefficient
-8. Community ID
+#### B2. The two feature sets
 
-**Target Variable:** Department ID.
+**Before SNA** — `same_department`, the "group" attribute B2 allows as a non-network feature. It comes from the organisation, not from the graph.
 
-The comparison aims to investigate whether incorporating network structure and communication patterns improves department prediction compared with a baseline that has no employee attributes.
+**After SNA** — the same attribute plus six structural pair features.
+
+| Feature | Kind | Before | After | What it measures | Why it should predict a link |
+|---|---|:---:|:---:|---|---|
+| `same_department` | non-network (group) | ✅ | ✅ | do the two people belong to the same department | colleagues email each other more than strangers do |
+| `common_neighbours` | network, pair | — | ✅ | how many people both of them email | a shared contact means the same social circle |
+| `jaccard` | network, pair | — | ✅ | shared neighbours ÷ all neighbours | the same signal, size-normalised, so a hub does not look close to everyone |
+| `adamic_adar` | network, pair | — | ✅ | shared neighbours weighted by rarity | sharing a *rare* contact is stronger evidence than sharing a hub |
+| `preferential_attachment` | network, pair | — | ✅ | degree(u) × degree(v) | well-connected people accumulate links |
+| `degree_sum` | network, pair | — | ✅ | combined activity of the two | activity raises the chance of at least one email |
+| `degree_diff` | network, pair | — | ✅ | how unequal their activity is | peer-to-peer looks different from hub-to-periphery |
+
+**1 feature before SNA, 7 after** — B2's *"the same features plus network features"*, not a separate set. The table is exported to `data/processed/feature_comparison.csv`; the notebook is `notebooks/ML_problem.ipynb`.
+
+#### Leakage rule and hand-off
+
+This section **defines** the features; it does not compute them. The six network features must be produced **after the test edges are removed** (B4), or they encode the answer they are meant to predict. That computation lives in `src/link_prediction.py`, where the feature graph is asserted to contain zero hold-out edges.
+
+`data/processed/node_features.csv` remains a valid Part A artefact and supplies the degree statistics, but it is a **node-level** table computed on the full graph and is therefore not the model input for a pair-level task.
+
+---
+
+## Person 8 — Task 8: ML Models & Training (Link Prediction)
+
+Deliverables: `src/link_prediction.py`, `notebooks/05_ml_models.ipynb`, `data/processed/lp_split.csv`, `data/processed/ml_results/`, `figures/ml/`.
+
+### How to run
+
+```bash
+python -m src.link_prediction
+```
+
+or open `notebooks/05_ml_models.ipynb` — it is executed, with outputs embedded.
+
+### Scope (B1–B4)
+
+- **B1** — link prediction on a pair of employees; input `(u, v)`, output edge / no edge.
+- **B2** — Before SNA: `same_department`. After SNA: the same plus six structural pair features (Person 7's table).
+- **B3** — three models kept, six rejected after measurement (below).
+- **B4** — one frozen split for both feature sets; the 1,607 held-out links are deleted *before* any feature is computed, and the code asserts that none survives into the training graph.
+
+### Models and why
+
+| Model | Why it is kept | What it would prove if it won |
+|---|---|---|
+| Logistic Regression | small feature set, near-linear boundary, one readable coefficient per feature | structure predicts links additively |
+| Random Forest | thresholds and interactions, ignores scaling, tolerates heavy-tailed degrees | structure predicts links through combinations |
+| K-Nearest Neighbours | assumption-free: "matching structural profiles are linked" | the signal is local similarity |
+
+Rejected on a validation slice of the **training** pairs (never the test set): MLP 0.959, Naive Bayes 0.957, HistGradientBoosting 0.952, soft-vote ensemble 0.947, Extra Trees 0.939, SVM-RBF 0.936. The top three overall — MLP, Naive Bayes and Logistic Regression — sit within 0.002 of each other, inside the ±0.005 split noise, so the extra accuracy is not measurable and the two rejected ones lose on interpretability and on the false independence assumption.
+
+### Results (seed 42; 1,607 held-out links vs 1,607 non-links)
+
+| Model | Before SNA | After SNA | Change |
+|---|---|---|---|
+| Logistic Regression | 0.652 | **0.957** | +0.306 |
+| Random Forest | 0.652 | 0.951 | +0.299 |
+| K-Nearest Neighbours | 0.500 \* | 0.941 | +0.441 |
+
+\* KNN is degenerate on the Before set: a single binary feature puts every neighbour at distance 0, so the vote collapses to a constant. It stays in the table so that B4's "same model" rule remains visible; the informative Before result is 0.652.
+
+At the 0.5 threshold, Logistic Regression with network features reaches precision 0.898, recall 0.881, F1 0.889 and accuracy 0.890 on the balanced test set. Repeating the whole protocol on five edge splits gives 0.955 ± 0.005, so the ranking is not a lucky draw.
+
+**Read AUC, not accuracy.** The test pairs are balanced 50/50; the real network is 3.2% dense, so balanced accuracy flatters any model. Average precision is reported alongside for the same reason.
+
+### Outputs
+
+| File | Purpose |
+|---|---|
+| `data/processed/lp_split.csv` | every pair used: source, target, split, label |
+| `ml_results/model_comparison.csv` | AUC, AP, accuracy, precision, recall, F1 per model × feature set |
+| `ml_results/before_after.csv` | the B4 improvement table |
+| `ml_results/model_selection.csv` | all nine candidates on the validation slice (B3 evidence) |
+| `ml_results/stability.csv` | five edge splits, mean ± sd |
+| `ml_results/test_predictions.csv` | probability per test pair — for Person 9's ROC / PR / confusion matrix |
+| `ml_results/feature_importance.csv`, `ml_results/feature_importance_grouped.csv` | B6 data |
+| `figures/ml/01_model_selection.png`, `figures/ml/02_before_vs_after.png` | results figures |
+
+### Hand-off to Person 9
+
+Task 9 (evaluation) builds on these files: ROC and PR curves, the confusion matrix at a chosen threshold, and the B6 discussion of which feature family carries the signal. The **grouped** permutation table is the reliable view — per-feature scores understate common neighbours and Jaccard because Adamic-Adar duplicates their information.
+
 
