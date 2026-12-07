@@ -1,0 +1,8 @@
+Feature,Kind,Before SNA,After SNA,What it measures,Why it should predict a link
+same_department,non-network (group),Yes,Yes,Do the two people belong to the same department?,Colleagues email each other more than strangers do.
+common_neighbours,"network, pair",No,Yes,How many people do both of them email?,A shared contact means they move in the same social circle.
+jaccard,"network, pair",No,Yes,Shared neighbours divided by all neighbours.,"The same signal, size-normalised, so a hub does not look close to everyone."
+adamic_adar,"network, pair",No,Yes,Shared neighbours weighted by how rare each one is.,Sharing a rare contact is stronger evidence than sharing a hub.
+preferential_attachment,"network, pair",No,Yes,degree(u) x degree(v).,Well-connected people accumulate links.
+degree_sum,"network, pair",No,Yes,Combined activity of the two people.,Activity raises the chance of at least one email.
+degree_diff,"network, pair",No,Yes,How unequal their activity is.,Peer-to-peer looks different from hub-to-periphery.
