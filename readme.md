@@ -596,8 +596,6 @@ Requires: `networkx`, `pandas`, `numpy`, `scipy`.
 
 ### Person 7 — B1 / B2: ML Problem & Feature Engineering
 
-> **Revised.** This section first defined a node-classification problem (predict one of 42 departments). After coordination with Person 8 the task is **link prediction**, which B1 lists first and whose pair features B2 names explicitly. The dataset checks and the central finding are unchanged; only the problem statement and the feature table changed.
-
 #### B1. The problem
 
 | | |
