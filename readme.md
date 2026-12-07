@@ -574,3 +574,30 @@ Requires: `networkx`, `pandas`, `numpy`, `scipy`.
 
 ### Note for the ML part (avoid data leakage)
 `node_features.csv` is computed on the **full** graph. For link prediction, remove the test edges first and recompute all network features (including pair features: common neighbors, Jaccard, Adamic-Adar, preferential attachment) on the training graph only.
+
+### Person 7
+ ### B2. Feature Engineering – Before vs. After SNA
+
+The selected machine learning problem is Node Classification, where the objective is to predict the department of each employee in the Email-Eu-core network.
+
+Before SNA:
+
+The original Email-Eu-core dataset does not provide independent non-network employee attributes such as age, salary, or job title. Therefore, a majority-class baseline is used as the no-feature reference, as permitted by the project instructions.
+
+After SNA:
+
+The network features calculated in Part A are used as input features for classification. These include:
+
+1. Degree
+2. In-Degree
+3. Out-Degree
+4. Betweenness Centrality
+5. Closeness Centrality
+6. PageRank
+7. Clustering Coefficient
+8. Community ID
+
+**Target Variable:** Department ID.
+
+The comparison aims to investigate whether incorporating network structure and communication patterns improves department prediction compared with a baseline that has no employee attributes.
+
