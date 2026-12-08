@@ -3,6 +3,7 @@
 ## Project Overview
 
 This project applies Social Network Analysis (SNA) and Machine Learning (ML) techniques to a real-world institutional email communication network.
+Dataset source: https://snap.stanford.edu/data/email-Eu-core.html
 
 The main objective is to analyze the network structure, identify important nodes and communities, and investigate whether network-related features improve machine learning performance.
 
