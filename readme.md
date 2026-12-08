@@ -694,7 +694,7 @@ At the 0.5 threshold, Logistic Regression with network features reaches precisio
 | `ml_results/before_after.csv` | the B4 improvement table |
 | `ml_results/model_selection.csv` | all nine candidates on the validation slice (B3 evidence) |
 | `ml_results/stability.csv` | five edge splits, mean ± sd |
-| `ml_results/test_predictions.csv` | probability per test pair — for Person 9's ROC / PR / confusion matrix |
+| `ml_results/test_predictions.csv` | probability per test pair — for Person 9's ROC and confusion matrix |
 | `ml_results/feature_importance.csv`, `ml_results/feature_importance_grouped.csv` | B6 data |
 | `figures/ml/01_model_selection.png`, `figures/ml/02_before_vs_after.png` | results figures |
 
