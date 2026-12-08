@@ -104,7 +104,14 @@ social-networks-project/
 │   │   └── 05_department_betweenness.png
 │   └── ml/
 │       ├── 01_model_selection.png
-│       └── 02_before_vs_after.png
+│       ├── 02_before_vs_after.png
+│       └── task9/
+│           ├── confusion_k-nearest_neighbours.png
+│           ├── confusion_logistic_regression.png
+│           ├── confusion_random_forest.png
+│           ├── grouped_feature_importance.png
+│           ├── roc_after_sna.png
+│           └── roc_before_sna.png
 │
 ├── notebooks/
 │   ├── data_preprocessing.ipynb
@@ -113,7 +120,8 @@ social-networks-project/
 │   ├── 04_centrality.ipynb
 │   ├── SNA_Integration.ipynb
 │   ├── ML_problem.ipynb
-│   └── 05_ml_models.ipynb
+│   ├── 05_ml_models.ipynb
+│   └── 06_ml_evaluation.ipynb
 │
 ├── src/
 │   ├── __init__.py
@@ -542,7 +550,7 @@ The measures are not interchangeable. Degree finds the busiest people. Betweenne
 
 - [ ] Community detection and modularity analysis (e.g., Louvain / Leiden vs. the 42 ground-truth departments).
 - [x] Part B Machine Learning task selection and implementation — link prediction, three models, frozen split (see [Person 8](#person-8--task-8-ml-models--training-link-prediction)).
-- [ ] Part B evaluation: ROC / PR curves, confusion matrix, feature-importance discussion (Person 9).
+- [x] Part B evaluation: ROC curves, confusion matrices, grouped feature importance, and model stability (Person 9).
 - [ ] Results analysis and final PDF report (`Project Report + Email-Eu-core`).
 
 ---
@@ -690,8 +698,44 @@ At the 0.5 threshold, Logistic Regression with network features reaches precisio
 | `ml_results/feature_importance.csv`, `ml_results/feature_importance_grouped.csv` | B6 data |
 | `figures/ml/01_model_selection.png`, `figures/ml/02_before_vs_after.png` | results figures |
 
-### Hand-off to Person 9
+## Person 9 — Task 9: ML Evaluation & Results
 
-Task 9 (evaluation) builds on these files: ROC and PR curves, the confusion matrix at a chosen threshold, and the B6 discussion of which feature family carries the signal. The **grouped** permutation table is the reliable view — per-feature scores understate common neighbours and Jaccard because Adamic-Adar duplicates their information.
+This task evaluates the three link prediction models and compares their performance before and after adding network features.
 
+### Evaluation
 
+The evaluation includes:
+
+- Model performance comparison using ROC-AUC, accuracy, precision, recall, and F1-score.
+- Confusion matrices using a classification threshold of 0.5.
+- ROC curves for Before SNA and After SNA.
+- Grouped feature importance.
+- Model stability across five runs.
+
+### Results
+
+| Model | Before SNA (ROC-AUC) | After SNA (ROC-AUC) |
+|---|---:|---:|
+| Logistic Regression | 0.652 | **0.957** |
+| Random Forest | 0.652 | 0.951 |
+| K-Nearest Neighbours | 0.500* | 0.941 |
+
+\* KNN's Before-SNA result is degenerate because it uses only one binary feature, making all observations equally distant.
+
+### Key Findings
+
+- Logistic Regression achieved the best performance after adding network features, with a ROC-AUC of 0.957.
+- Shared-neighbour features had the highest grouped importance, followed by department and degree-based features.
+- Logistic Regression maintained a mean ROC-AUC of 0.955 ± 0.005 across five runs.
+- Network-based features significantly improved link prediction performance.
+
+### Outputs
+
+| File / Folder | Description |
+|---|---|
+| `notebooks/06_ml_evaluation.ipynb` | Task 9 evaluation notebook |
+| `figures/ml/task9/` | Confusion matrices, ROC curves, and grouped feature importance |
+
+### Conclusion
+
+Adding network-based features significantly improved link prediction performance. Logistic Regression achieved the best overall results, while shared-neighbour features provided the strongest contribution.
