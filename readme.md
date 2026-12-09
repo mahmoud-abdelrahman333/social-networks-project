@@ -17,6 +17,7 @@ The project is divided into two main parts:
 
 We use the **Email-Eu-core Network** dataset from the Stanford Network Analysis Project (SNAP).
 
+Dataset source: [Email-Eu-core Network – SNAP](https://snap.stanford.edu/data/email-Eu-core.html)
 ### Dataset Source
 
 - [Official Dataset Page – Stanford SNAP](https://snap.stanford.edu/data/email-Eu-core.html)
