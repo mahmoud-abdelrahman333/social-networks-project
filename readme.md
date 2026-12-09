@@ -115,14 +115,15 @@ social-networks-project/
 │           └── roc_before_sna.png
 │
 ├── notebooks/
-│   ├── data_preprocessing.ipynb
-│   ├── sna_analysis.ipynb
+│   ├── 01_data_preprocessing.ipynb
+│   ├── 02_sna_analysis.ipynb
 │   ├── 03_degree_connectivity.ipynb
 │   ├── 04_centrality.ipynb
-│   ├── SNA_Integration.ipynb
-│   ├── ML_problem.ipynb
-│   ├── 05_ml_models.ipynb
-│   └── 06_ml_evaluation.ipynb
+│   ├── 05_community_detection.ipynb
+│   ├── 06_sna_integration.ipynb
+│   ├── 07_ml_problem.ipynb
+│   ├── 08_ml_models.ipynb
+│   └── 09_ml_evaluation.ipynb
 │
 ├── src/
 │   ├── __init__.py
@@ -164,7 +165,7 @@ social-networks-project/
 
 ## Data Preprocessing
 
-The preprocessing stage was completed using Python, Pandas, and NetworkX in [`notebooks/data_preprocessing.ipynb`](notebooks/data_preprocessing.ipynb):
+The preprocessing stage was completed using Python, Pandas, and NetworkX in [`notebooks/01_data_preprocessing.ipynb`](notebooks/01_data_preprocessing.ipynb):
 
 1. Loaded the original edge list and department labels, inspected structure, and checked for missing values.
 2. Converted node IDs to integer values.
@@ -633,7 +634,7 @@ The raw file is directed (24,929 rows). Collapsing it to *"a link exists if eith
 | `degree_sum` | network, pair | — | True | combined activity of the two | activity raises the chance of at least one email |
 | `degree_diff` | network, pair | — | True | how unequal their activity is | peer-to-peer looks different from hub-to-periphery |
 
-**1 feature before SNA, 7 after** — B2's *"the same features plus network features"*, not a separate set. The table is exported to `data/processed/feature_comparison.csv`; the notebook is `notebooks/ML_problem.ipynb`.
+**1 feature before SNA, 7 after** — B2's *"the same features plus network features"*, not a separate set. The table is exported to `data/processed/feature_comparison.csv`; the notebook is `notebooks/07_ml_problem.ipynb`.
 
 #### Leakage rule and hand-off
 
@@ -645,7 +646,7 @@ This section **defines** the features; it does not compute them. The six network
 
 ## Person 8 — Task 8: ML Models & Training (Link Prediction)
 
-Deliverables: `src/link_prediction.py`, `notebooks/05_ml_models.ipynb`, `data/processed/lp_split.csv`, `data/processed/ml_results/`, `figures/ml/`.
+Deliverables: `src/link_prediction.py`, `notebooks/08_ml_models.ipynb`, `data/processed/lp_split.csv`, `data/processed/ml_results/`, `figures/ml/`.
 
 ### How to run
 
@@ -653,7 +654,7 @@ Deliverables: `src/link_prediction.py`, `notebooks/05_ml_models.ipynb`, `data/pr
 python -m src.link_prediction
 ```
 
-or open `notebooks/05_ml_models.ipynb` — it is executed, with outputs embedded.
+or open `notebooks/08_ml_models.ipynb` — it is executed, with outputs embedded.
 
 ### Scope (B1–B4)
 
@@ -734,7 +735,7 @@ The evaluation includes:
 
 | File / Folder | Description |
 |---|---|
-| `notebooks/06_ml_evaluation.ipynb` | Task 9 evaluation notebook |
+| `notebooks/09_ml_evaluation.ipynb` | Task 9 evaluation notebook |
 | `figures/ml/task9/` | Confusion matrices, ROC curves, and grouped feature importance |
 
 ### Conclusion

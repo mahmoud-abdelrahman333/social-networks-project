@@ -286,7 +286,7 @@ The `.venv/` directory is ignored by Git.
 
 Two Person 2 artefacts need attention and are **not modified by this analysis**:
 
-- `data/processed/email_network.png` is currently blank (all pixels white). The likely cause is `plt.savefig()` after `plt.show()` in `sna_analysis.ipynb`, combined with the community-detection cell overwriting the same filename.
+- `data/processed/email_network.png` is currently blank (all pixels white). The likely cause is `plt.savefig()` after `plt.show()` in `02_sna_analysis.ipynb`, combined with the community-detection cell overwriting the same filename.
 - `data/processed/cytoscape_edges.csv` is referenced in the main readme but is not present in the repository.
 
 Neither issue affects the NetworkX results in this notebook.
