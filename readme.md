@@ -550,7 +550,7 @@ The measures are not interchangeable. Degree finds the busiest people. Betweenne
 
 ### Remaining Work
 
-- [ ] Community detection and modularity analysis (e.g., Louvain / Leiden vs. the 42 ground-truth departments).
+- [x] Community detection and modularity analysis (e.g., Louvain / Leiden vs. the 42 ground-truth departments).
 - [x] Part B Machine Learning task selection and implementation — link prediction, three models, frozen split (see [Person 8](#person-8--task-8-ml-models--training-link-prediction)).
 - [x] Part B evaluation: ROC curves, confusion matrices, grouped feature importance, and model stability (Person 9).
 - [ ] Results analysis and final PDF report (`Project Report + Email-Eu-core`).

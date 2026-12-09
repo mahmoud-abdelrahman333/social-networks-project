@@ -1,30 +1,4 @@
-"""Person 8 - Task 8: model selection and training for link prediction.
 
-Task (B1)
----------
-Given two employees in the Email-Eu-core network, predict whether an email
-link exists between them -- **edge / no edge**.  The input is a *pair* of
-people; the output is a binary label.
-
-Feature sets (B2)
------------------
-``Before SNA``  ``same_department`` only.  An organisational attribute (the
-                "group" example in the assignment), not derived from the
-                graph, so it is a legitimate non-network feature.
-``After SNA``   ``same_department`` plus six structural pair features:
-                common neighbours, Jaccard, Adamic-Adar, preferential
-                attachment, degree sum and degree difference.
-
-Leakage rule (B4)
------------------
-The held-out edges are removed **before** any network feature is computed, so
-every structural feature only ever sees the training graph.  :func:`prepare_split`
-asserts that none of the test edges is present in ``G_train``.
-
-Run from the repository root::
-
-    python -m src.link_prediction
-"""
 
 from __future__ import annotations
 
@@ -39,12 +13,7 @@ import networkx as nx
 import numpy as np
 import pandas as pd
 from sklearn.base import clone
-from sklearn.ensemble import (
-    ExtraTreesClassifier,
-    HistGradientBoostingClassifier,
-    RandomForestClassifier,
-    VotingClassifier,
-)
+
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -56,9 +25,9 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
-from sklearn.naive_bayes import GaussianNB
+f
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.neural_network import MLPClassifier
+
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.svm import SVC
@@ -96,12 +65,7 @@ STABILITY_SEEDS = [42, 7, 13, 21, 2024]
 # Data and graph
 # --------------------------------------------------------------------------- #
 def load_graph() -> tuple[pd.DataFrame, pd.DataFrame, nx.Graph, dict[int, int]]:
-    """Load nodes/edges and build the undirected simple graph.
 
-    The raw file is directed (24,929 rows).  A link is defined as *at least one
-    email in either direction*, which yields 16,064 undirected pairs.  This is
-    the same convention the SNA section (Person 6) uses for its metrics.
-    """
     nodes = pd.read_csv(PROCESSED / "nodes.csv")
     edges = pd.read_csv(PROCESSED / "edges.csv")
 
@@ -118,12 +82,7 @@ def load_graph() -> tuple[pd.DataFrame, pd.DataFrame, nx.Graph, dict[int, int]]:
 
 
 def split_edges(graph, department, seed=SEED, test_fraction=TEST_FRACTION):
-    """Hide ``test_fraction`` of the edges, stratified by same/different department.
-
-    Stratifying keeps the share of within-department links in the test set equal
-    to its share in the whole network (33.6%), so the test set cannot become
-    accidentally easier or harder across runs.
-    """
+    
     edges = sorted(tuple(sorted(e)) for e in graph.edges())
     strata = [int(department[u] == department[v]) for u, v in edges]
     train_edges, test_edges = train_test_split(
@@ -136,11 +95,7 @@ def split_edges(graph, department, seed=SEED, test_fraction=TEST_FRACTION):
 
 
 def sample_negatives(graph, n, seed=SEED):
-    """Sample ``n`` non-edges of the **full** graph.
-
-    Sampling must use the full graph: a pair drawn from the training graph
-    could be a genuine held-out link that we would then mislabel as "no edge".
-    """
+    
     rng = np.random.default_rng(seed)
     nodes = np.array(sorted(graph.nodes()))
     existing = {tuple(sorted(e)) for e in graph.edges()}
@@ -161,12 +116,7 @@ def sample_negatives(graph, n, seed=SEED):
 # Pair features (computed on G_train only)
 # --------------------------------------------------------------------------- #
 def pair_features(graph, pairs):
-    """Six structural pair features, computed from ``graph``.
 
-    ``common_neighbours`` / ``jaccard`` / ``adamic_adar`` are the three the
-    assignment names; ``pref_attachment`` is the classical fourth.  Degree sum
-    and degree difference add the simplest activity signal.
-    """
     neighbours = {node: set(graph[node]) for node in graph.nodes()}
     degree = dict(graph.degree())
 
@@ -191,7 +141,7 @@ def pair_features(graph, pairs):
 
 
 def build_design(pairs, graph, department):
-    """Before + After feature frame for a list of pairs."""
+  
     frame = pair_features(graph, pairs)
     frame.insert(0, "same_department", [int(department[u] == department[v]) for u, v in pairs])
     return frame[AFTER]
@@ -201,8 +151,7 @@ def build_design(pairs, graph, department):
 # Models
 # --------------------------------------------------------------------------- #
 def _scaled(estimator):
-    """``log1p`` then standardise -- fitted inside the pipeline, so the test
-    rows never influence the transform."""
+"
     return Pipeline(
         [
             ("log", FunctionTransformer(np.log1p, feature_names_out="one-to-one")),
@@ -213,7 +162,7 @@ def _scaled(estimator):
 
 
 def build_models():
-    """The three models used in the report (B3)."""
+
     return {
         "Logistic Regression": _scaled(
             LogisticRegression(max_iter=5000, random_state=SEED)
@@ -222,56 +171,6 @@ def build_models():
         "K-Nearest Neighbours": _scaled(
             KNeighborsClassifier(n_neighbors=10, weights="distance")
         ),
-    }
-
-
-def candidate_models():
-    """Every model tested for B3 -- including the ones we reject."""
-    models = build_models()
-    models.update(
-        {
-            "Extra Trees": ExtraTreesClassifier(n_estimators=600, random_state=SEED),
-            "HistGradientBoosting": HistGradientBoostingClassifier(
-                max_iter=300, random_state=SEED
-            ),
-            "SVM (RBF, C=10)": _scaled(
-                SVC(C=10, gamma="scale", probability=True, random_state=SEED)
-            ),
-            "MLP (64, 64)": _scaled(
-                MLPClassifier(
-                    hidden_layer_sizes=(64, 64),
-                    alpha=1e-3,
-                    max_iter=3000,
-                    random_state=SEED,
-                )
-            ),
-            "Naive Bayes": _scaled(GaussianNB()),
-            "Soft vote (RF+KNN+ET)": VotingClassifier(
-                estimators=[
-                    ("rf", RandomForestClassifier(n_estimators=600, random_state=SEED)),
-                    ("knn", _scaled(KNeighborsClassifier(n_neighbors=10, weights="distance"))),
-                    ("et", ExtraTreesClassifier(n_estimators=600, random_state=SEED)),
-                ],
-                voting="soft",
-            ),
-        }
-    )
-    return models
-
-
-# --------------------------------------------------------------------------- #
-# Metrics
-# --------------------------------------------------------------------------- #
-def evaluate(y_true, probability, threshold=0.5):
-    """B5 metrics on a balanced test set."""
-    prediction = (probability >= threshold).astype(int)
-    return {
-        "roc_auc": roc_auc_score(y_true, probability),
-        "average_precision": average_precision_score(y_true, probability),
-        "accuracy": accuracy_score(y_true, prediction),
-        "precision": precision_score(y_true, prediction, zero_division=0),
-        "recall": recall_score(y_true, prediction, zero_division=0),
-        "f1": f1_score(y_true, prediction, zero_division=0),
     }
 
 
@@ -288,7 +187,7 @@ def prepare_split(graph=None, department=None, seed=SEED):
     graph_train = graph.copy()
     graph_train.remove_edges_from(test_edges)
 
-    # Hard guarantee: the model never sees a link it is asked to predict.
+
     leaked = [edge for edge in test_edges if graph_train.has_edge(*edge)]
     assert not leaked, f"{len(leaked)} test edges survived into G_train"
 
@@ -383,11 +282,7 @@ def train_and_score(pkg, models=None, verbose=True):
 
 
 def select_models(pkg, sample=6000, verbose=True):
-    """B3 evidence: score every candidate on a validation slice of the training pairs.
-
-    The real test set is never touched here.  The slice is balanced and small
-    enough that the slower candidates (SVM, MLP) stay cheap.
-    """
+  
     rng = np.random.default_rng(SEED)
     positive = np.flatnonzero(pkg["y_train"] == 1)
     negative = np.flatnonzero(pkg["y_train"] == 0)
@@ -437,13 +332,7 @@ def stability_check(graph, department, seeds=STABILITY_SEEDS, verbose=True):
 
 
 def grouped_importance(pkg, repeats=10):
-    """Permutation importance for *families* of features.
 
-    Individual permutation scores are unreliable here because common
-    neighbours, Jaccard and Adamic-Adar carry almost the same information:
-    shuffling one leaves the others to do the work, so all three look weak.
-    Permuting a whole family together measures what the family is worth.
-    """
     model = RandomForestClassifier(n_estimators=600, random_state=SEED)
     model.fit(pkg["X_train"][AFTER].to_numpy(), pkg["y_train"])
 
